@@ -21,4 +21,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "AutoApply"
 include(":app")
- 
+include(":core:database")
+include(":feature:dashboard")
+include(":feature:profile")
+include(":core:model")
