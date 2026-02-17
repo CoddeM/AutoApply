@@ -19,12 +19,10 @@ import com.rahul.profile.ProfileViewModel
 
 @Composable
 fun ProfileScreen(
-    modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = hiltViewModel(),
     onSaveSuccess: () -> Unit = {},
-    onCancel: () -> Unit = {} // New callback for cancel
+    onCancel: () -> Unit = {}
 ) {
-    // profile will be null if no data exists in DB yet
     val profile by viewModel.profileState.collectAsState(initial = null)
     val isLoading by viewModel.isLoading.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -38,12 +36,8 @@ fun ProfileScreen(
     LaunchedEffect(Unit) {
         viewModel.uiEvent.collect { event ->
             when (event) {
-                is ProfileViewModel.UiEvent.Success -> {
-                    onSaveSuccess()
-                }
-                is ProfileViewModel.UiEvent.Error -> {
-                    snackbarHostState.showSnackbar(event.message)
-                }
+                is ProfileViewModel.UiEvent.Success -> onSaveSuccess()
+                is ProfileViewModel.UiEvent.Error -> snackbarHostState.showSnackbar(event.message)
             }
         }
     }
@@ -60,71 +54,72 @@ fun ProfileScreen(
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        modifier = modifier.fillMaxSize()
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Column(modifier = Modifier.padding(bottom = 8.dp)) {
-                Text(
-                    text = if (profile == null) "Setup Profile" else "Edit Profile",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = "This information will be used to auto-fill your job applications.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            ProfileTextField(value = name, onValueChange = { name = it }, label = "Full Name", icon = Icons.Default.Person)
-            ProfileTextField(value = email, onValueChange = { email = it }, label = "Email Address", icon = Icons.Default.Email, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
-            ProfileTextField(value = phone, onValueChange = { phone = it }, label = "Phone Number", icon = Icons.Default.Phone, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
-            ProfileTextField(value = linkedIn, onValueChange = { linkedIn = it }, label = "LinkedIn URL", icon = Icons.Default.Link)
-            ProfileTextField(value = salary, onValueChange = { salary = it }, label = "Expected Salary (e.g. 7 LPA)", icon = Icons.Default.Payments)
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            // Action Buttons
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        bottomBar = {
+            // Save Button stuck to bottom
+            Surface(shadowElevation = 8.dp) {
                 Button(
                     onClick = { viewModel.saveProfile(name, email, phone, linkedIn, salary) },
                     enabled = !isLoading,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp) // Professional padding around the button
+                        .height(56.dp),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            strokeWidth = 2.dp
-                        )
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                     } else {
                         Icon(Icons.Default.Save, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text("Save Profile", style = MaterialTheme.typography.titleMedium)
                     }
                 }
+            }
+        }
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .padding(paddingValues)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Header with Top-Right Cancel
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (profile == null) "Setup Profile" else "Edit Profile",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "Fill in your career details.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
 
-                // Show Cancel Button ONLY if profile already exists
+                // Cancel button only if profile exists
                 if (profile != null) {
-                    OutlinedButton(
-                        onClick = onCancel,
-                        modifier = Modifier.fillMaxWidth().height(56.dp),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text("Cancel", style = MaterialTheme.typography.titleMedium)
+                    IconButton(onClick = onCancel) {
+                        Icon(Icons.Default.Close, contentDescription = "Cancel")
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            ProfileTextField(value = name, onValueChange = { name = it }, label = "Full Name", icon = Icons.Default.Person)
+            ProfileTextField(value = email, onValueChange = { email = it }, label = "Email", icon = Icons.Default.Email)
+            ProfileTextField(value = phone, onValueChange = { phone = it }, label = "Phone", icon = Icons.Default.Phone)
+            ProfileTextField(value = linkedIn, onValueChange = { linkedIn = it }, label = "LinkedIn", icon = Icons.Default.Link)
+            ProfileTextField(value = salary, onValueChange = { salary = it }, label = "Expected Salary", icon = Icons.Default.Payments)
+
+            // Extra spacer to ensure content isn't hidden by the bottom bar
+            Spacer(modifier = Modifier.height(80.dp))
         }
     }
 }

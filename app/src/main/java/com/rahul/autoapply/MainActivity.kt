@@ -43,11 +43,11 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                Scaffold(modifier = Modifier.fillMaxSize()) { _ ->
                     NavHost(
                         navController = navController,
                         startDestination = Screen.Profile.route, // Use type-safe route
-                        modifier = Modifier.padding(innerPadding)
+                        modifier = Modifier.fillMaxSize()
                     ) {
                         // 2. Profile Screen (Handles both Onboarding and Editing)
                         composable(Screen.Profile.route) {
