@@ -46,6 +46,7 @@ dependencies {
     implementation(project(":feature:profile"))
     implementation(project(":core:database"))
     implementation(project(":core:model"))
+    implementation(libs.androidx.navigation.compose)
 
     // --- FIX 2: Fixed alias ---
     implementation(libs.hilt.android)
