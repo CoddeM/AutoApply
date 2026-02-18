@@ -35,12 +35,16 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:model"))
+    implementation(project(":core:network"))
+
     // Core Android Stuff
     implementation(libs.androidx.core.ktx)
 
     // Hilt Dependency Injection
     implementation(libs.hilt.android)
     implementation(libs.androidx.room.ktx)
+    implementation(libs.androidx.paging.common)
     kapt(libs.androidx.room.compiler)
     kapt(libs.hilt.compiler)
 

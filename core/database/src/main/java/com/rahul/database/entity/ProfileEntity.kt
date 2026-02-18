@@ -13,5 +13,7 @@ data class ProfileEntity(
     val githubUrl: String,
     val portfolioUrl: String,
     val currentRole: String,
-    val targetSalary: String // e.g., "7 LPA"
+    val targetSalary: String, // e.g., "7 LPA"
+    val targetRole: String, // Added in last step
+    val preferredLocation: String // Add this now!
 )
