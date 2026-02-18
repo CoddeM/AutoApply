@@ -29,7 +29,7 @@ class ProfileViewModel @Inject constructor(
         data class Error(val message: String) : UiEvent()
     }
 
-    fun saveProfile(name: String, email: String, phone: String, linkedIn: String, salary: String) {
+    fun saveProfile(name: String, email: String, phone: String, linkedIn: String, salary: String, role: String, location: String) {
         // Simple Validation
         if (name.isBlank() || email.isBlank()) {
             viewModelScope.launch { _uiEvent.send(UiEvent.Error("Please fill in Name and Email")) }
@@ -47,7 +47,9 @@ class ProfileViewModel @Inject constructor(
                     githubUrl = "",
                     portfolioUrl = "",
                     currentRole = "",
-                    targetSalary = salary
+                    targetSalary = salary,
+                    targetRole = role,
+                    preferredLocation = location
                 )
                 profileDao.upsertProfile(profile)
                 _uiEvent.send(UiEvent.Success) // Trigger success event

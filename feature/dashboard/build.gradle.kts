@@ -37,10 +37,14 @@ android {
 
 dependencies {
     implementation(project(":core:database"))
+    implementation(project(":core:model"))
+    implementation(project(":core:network"))
+
 
     // --- FIX 2: Fixed alias to match your TOML ---
     implementation(libs.hilt.android)
     implementation(libs.androidx.room.ktx)
+    implementation(libs.androidx.compose.material3)
     kapt(libs.hilt.compiler)
 
     implementation(libs.androidx.core.ktx)

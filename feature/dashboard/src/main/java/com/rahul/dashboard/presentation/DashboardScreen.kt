@@ -1,6 +1,7 @@
 package com.rahul.dashboard.presentation
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -11,6 +12,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.rahul.dashboard.DashboardViewModel
+import com.rahul.dashboard.components.JobCard
+import com.rahul.model.JobPost
+import androidx.compose.foundation.lazy.items
+import com.rahul.dashboard.components.SearchHeader
 
 @Composable
 fun DashboardScreen(
@@ -48,21 +53,34 @@ fun DashboardScreen(
     ) { padding ->
         Box(modifier = Modifier.padding(padding)) {
             when (selectedTab) {
-                0 -> DashboardContent(onNavigateToProfile, viewModel)
-                1 -> PlaceholderScreen("Found Jobs", "Phase 2: Scraper results will appear here.")
-                2 -> PlaceholderScreen("Application History", "Phase 3: Automated apply logs.")
+                0 -> DashboardContent(onNavigateToProfile, viewModel, onSearchStarted = { selectedTab = 1 })
+                1 -> {
+                    val jobs by viewModel.jobs.collectAsState()
+                    val isScanning by viewModel.isScanning.collectAsState()
+                    // Use the correct version of JobFeedScreen defined below
+                    JobFeedScreen(jobs = jobs, isScanning = isScanning, viewModel = viewModel)
+                }
+                2 -> {
+                    HistoryScreen(viewModel)
+                }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardContent(
     onNavigateToProfile: () -> Unit,
-    viewModel: DashboardViewModel
+    viewModel: DashboardViewModel,
+    onSearchStarted: () -> Unit
 ) {
     val profile by viewModel.profileState.collectAsState(initial = null)
     val displayName = profile?.fullName?.split(" ")?.getOrNull(0) ?: "User"
+    var showSearchSheet by remember { mutableStateOf(false) }
+    val appliedCount by viewModel.appliedCount.collectAsState()
+
+// In your StatCard
 
     Column(
         modifier = Modifier
@@ -92,7 +110,7 @@ fun DashboardContent(
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatCard("Scanned", "0", Modifier.weight(1f))
-            StatCard("Applied", "0", Modifier.weight(1f))
+            StatCard("Applied", appliedCount.toString(), Modifier.weight(1f))
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -110,13 +128,23 @@ fun DashboardContent(
         Spacer(modifier = Modifier.weight(1f))
 
         Button(
-            onClick = { /* Will trigger scraper in Phase 2 */ },
+            onClick = { viewModel.findJobs()
+                      showSearchSheet = true},
             modifier = Modifier.fillMaxWidth().height(56.dp),
             shape = RoundedCornerShape(16.dp)
         ) {
             Icon(Icons.Default.AutoAwesome, contentDescription = null)
             Spacer(Modifier.width(8.dp))
             Text("Find New Jobs")
+        }
+        if (showSearchSheet) {
+            ModalBottomSheet(onDismissRequest = { showSearchSheet = false }) {
+                SearchHeader(onSearch = { role, loc ->
+                    viewModel.findJobs(role, loc)
+                    showSearchSheet = false
+                    onSearchStarted() // Moves the UI to the Jobs tab
+                })
+            }
         }
     }
 }
