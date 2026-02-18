@@ -1,50 +1,28 @@
 package com.rahul.profile.presentation
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.rahul.profile.ProfileViewModel
@@ -58,7 +36,9 @@ fun ProfileScreen(
     val profile by viewModel.profileState.collectAsState(initial = null)
     val isLoading by viewModel.isLoading.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val focusManager = LocalFocusManager.current
 
+    // Form State
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -67,6 +47,7 @@ fun ProfileScreen(
     var role by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
 
+    // Handle UI Events
     LaunchedEffect(Unit) {
         viewModel.uiEvent.collect { event ->
             when (event) {
@@ -76,6 +57,7 @@ fun ProfileScreen(
         }
     }
 
+    // Populate Data
     LaunchedEffect(profile) {
         profile?.let {
             name = it.fullName
@@ -89,31 +71,22 @@ fun ProfileScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.surface,
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            ProfileTopBar(
+                title = if (profile == null) "Create Profile" else "Edit Profile",
+                onCancel = onCancel
+            )
+        },
         bottomBar = {
-            // Save Button stuck to bottom
-            Surface(shadowElevation = 8.dp) {
-                Button(
-                    onClick = { viewModel.saveProfile(name, email, phone, linkedIn, salary, role, location) },
-                    enabled = !isLoading,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp) // Professional padding around the button
-                        .height(56.dp),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Icon(Icons.Default.Save, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Save Profile", style = MaterialTheme.typography.titleMedium)
-                    }
-                }
-            }
+            SaveBottomBar(
+                onSave = {
+                    viewModel.saveProfile(name, email, phone, linkedIn, salary, role, location)
+                    focusManager.clearFocus()
+                },
+                isLoading = isLoading
+            )
         }
     ) { paddingValues ->
         Column(
@@ -121,111 +94,280 @@ fun ProfileScreen(
                 .padding(paddingValues)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Header with Top-Right Cancel
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (profile == null) "Setup Profile" else "Edit Profile",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = "Fill in your career details.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+            Spacer(modifier = Modifier.height(16.dp))
 
-                // Cancel button only if profile exists
-                if (profile != null) {
-                    IconButton(onClick = onCancel) {
-                        Icon(Icons.Default.Close, contentDescription = "Cancel")
-                    }
-                }
-            }
+            // 1. Avatar Section
+            ProfileAvatar(initials = name.take(1).uppercase())
 
-            ProfileTextField(
+            Spacer(modifier = Modifier.height(32.dp))
+
+            // 2. Personal Info Section
+            SectionHeader("Personal Details")
+
+            ModernProfileField(
                 value = name,
                 onValueChange = { name = it },
                 label = "Full Name",
-                icon = Icons.Default.Person
-            )
-            ProfileTextField(
-                value = email,
-                onValueChange = { email = it },
-                label = "Email",
-                icon = Icons.Default.Email
-            )
-            ProfileTextField(
-                value = phone,
-                onValueChange = { phone = it },
-                label = "Phone",
-                icon = Icons.Default.Phone
-            )
-            ProfileTextField(
-                value = linkedIn,
-                onValueChange = { linkedIn = it },
-                label = "LinkedIn",
-                icon = Icons.Default.Link
-            )
-            ProfileTextField(
-                value = salary,
-                onValueChange = { salary = it },
-                label = "Expected Salary",
-                icon = Icons.Default.Payments
-            )
-            ProfileTextField(
-                value = role,
-                onValueChange = { role = it },
-                label = "Preferred Role (e.g. Software Engineer)",
-                icon = Icons.Default.Person
-            )
-            ProfileTextField(
-                value = location,
-                onValueChange = { location = it },
-                label = "Preferred Location (e.g. Remote, USA)",
-                icon = Icons.Default.LocationOn
+                icon = Icons.Outlined.Person,
+                imeAction = ImeAction.Next
             )
 
-            // Extra spacer to ensure content isn't hidden by the bottom bar
-            Spacer(modifier = Modifier.height(80.dp))
+            ModernProfileField(
+                value = email,
+                onValueChange = { email = it },
+                label = "Email Address",
+                icon = Icons.Outlined.Email,
+                keyboardType = KeyboardType.Email,
+                imeAction = ImeAction.Next
+            )
+
+            ModernProfileField(
+                value = phone,
+                onValueChange = { phone = it },
+                label = "Phone Number",
+                icon = Icons.Outlined.Phone,
+                keyboardType = KeyboardType.Phone,
+                imeAction = ImeAction.Next
+            )
+
+            ModernProfileField(
+                value = linkedIn,
+                onValueChange = { linkedIn = it },
+                label = "LinkedIn URL",
+                icon = Icons.Default.Link, // Default looks better for Link
+                keyboardType = KeyboardType.Uri,
+                imeAction = ImeAction.Next
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // 3. Career Preferences Section
+            SectionHeader("Career Preferences")
+
+            ModernProfileField(
+                value = role,
+                onValueChange = { role = it },
+                label = "Target Role",
+                placeholder = "e.g. Android Developer",
+                icon = Icons.Outlined.WorkOutline,
+                imeAction = ImeAction.Next
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Split Salary and Location for variety in layout
+                Box(modifier = Modifier.weight(1f)) {
+                    ModernProfileField(
+                        value = salary,
+                        onValueChange = { salary = it },
+                        label = "Exp. Salary",
+                        icon = Icons.Outlined.AttachMoney,
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next
+                    )
+                }
+                Box(modifier = Modifier.weight(1f)) {
+                    ModernProfileField(
+                        value = location,
+                        onValueChange = { location = it },
+                        label = "Location",
+                        icon = Icons.Outlined.LocationOn,
+                        imeAction = ImeAction.Done,
+                        onDone = {
+                            viewModel.saveProfile(name, email, phone, linkedIn, salary, role, location)
+                            focusManager.clearFocus()
+                        }
+                    )
+                }
+            }
+
+            // Extra breathing room at bottom so fields aren't hidden behind the button
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+}
+
+// --- Component Breakdown ---
+
+@Composable
+fun ProfileTopBar(title: String, onCancel: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onCancel) {
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = "Close",
+                tint = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold
+        )
+        // Invisible spacer to balance the row
+        Spacer(modifier = Modifier.size(48.dp))
+    }
+}
+
+@Composable
+fun ProfileAvatar(initials: String) {
+    Box(
+        modifier = Modifier
+            .size(100.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.secondaryContainer),
+        contentAlignment = Alignment.Center
+    ) {
+        if (initials.isNotEmpty()) {
+            Text(
+                text = initials,
+                style = MaterialTheme.typography.displayMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                fontWeight = FontWeight.Bold
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Outlined.Person,
+                contentDescription = null,
+                modifier = Modifier.size(48.dp),
+                tint = MaterialTheme.colorScheme.onSecondaryContainer
+            )
+        }
+
+        // Edit Icon Badge
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(4.dp)
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary)
+                .padding(4.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Edit,
+                contentDescription = "Edit Avatar",
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.fillMaxSize()
+            )
         }
     }
 }
 
 @Composable
-fun ProfileTextField(
+fun SectionHeader(title: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+@Composable
+fun SaveBottomBar(onSave: () -> Unit, isLoading: Boolean) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shadowElevation = 16.dp, // Higher elevation for "floating" feel
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(horizontal = 24.dp, vertical = 16.dp)
+                .navigationBarsPadding() // Handle safe area
+        ) {
+            Button(
+                onClick = onSave,
+                enabled = !isLoading,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary
+                )
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.5.dp
+                    )
+                } else {
+                    Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "Save Changes",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ModernProfileField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
     icon: ImageVector,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default
+    placeholder: String = "",
+    keyboardType: KeyboardType = KeyboardType.Text,
+    imeAction: ImeAction = ImeAction.Default,
+    onDone: () -> Unit = {}
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        leadingIcon = {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+    val focusManager = LocalFocusManager.current
+
+    Column(modifier = Modifier.padding(bottom = 16.dp)) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = { Text(label) },
+            placeholder = { if (placeholder.isNotEmpty()) Text(placeholder) },
+            leadingIcon = {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                keyboardType = keyboardType,
+                imeAction = imeAction
+            ),
+            keyboardActions = KeyboardActions(
+                onNext = { focusManager.moveFocus(FocusDirection.Down) },
+                onDone = { onDone() }
+            ),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                focusedLabelColor = MaterialTheme.colorScheme.primary
             )
-        },
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        singleLine = true,
-        keyboardOptions = keyboardOptions,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
         )
-    )
+    }
 }
