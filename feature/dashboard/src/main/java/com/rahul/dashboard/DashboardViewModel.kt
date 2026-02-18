@@ -24,6 +24,12 @@ class DashboardViewModel @Inject constructor(
     private val _jobs = MutableStateFlow<List<JobPost>>(emptyList())
     val jobs = _jobs.asStateFlow()
 
+    private val _searchRole = MutableStateFlow("Android Developer")
+    val searchRole = _searchRole.asStateFlow()
+
+    private val _searchLocation = MutableStateFlow("Pune")
+    val searchLocation = _searchLocation.asStateFlow()
+
     private val _isScanning = MutableStateFlow(false)
     val isScanning = _isScanning.asStateFlow()
     val appliedJobs: StateFlow<List<AppliedJobEntity>> = appliedJobDao.getAllAppliedJobs()
@@ -43,19 +49,19 @@ class DashboardViewModel @Inject constructor(
         )
     fun findJobs(role: String? = null, location: String? = null) {
         viewModelScope.launch {
-            val currentProfile = profileState.firstOrNull()
+            // Update the state so the UI reflects the new search
+            role?.let { _searchRole.value = it }
+            location?.let { _searchLocation.value = it }
 
-            // Use provided values OR database values OR defaults
-            val searchTitle = role ?: currentProfile?.targetRole ?: "Android Developer"
-            val searchLocation = location ?: currentProfile?.preferredLocation ?: "Remote"
+            val finalRole = _searchRole.value
+            val finalLoc = _searchLocation.value
 
             _isScanning.value = true
-            val foundJobs = jobScraper.scrapeLinkedIn(searchTitle, searchLocation)
+            val foundJobs = jobScraper.scrapeLinkedIn(finalRole, finalLoc)
             _jobs.value = foundJobs
             _isScanning.value = false
         }
     }
-
     fun markAsApplied(job: JobPost) {
         viewModelScope.launch {
             val entity = AppliedJobEntity(

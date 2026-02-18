@@ -1,21 +1,49 @@
 package com.rahul.dashboard.presentation
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Work
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.rahul.dashboard.DashboardViewModel
-import com.rahul.dashboard.components.JobCard
-import com.rahul.model.JobPost
-import androidx.compose.foundation.lazy.items
-import com.rahul.dashboard.components.SearchHeader
+import com.rahul.dashboard.components.SearchInputForm
 
 @Composable
 fun DashboardScreen(
@@ -53,13 +81,18 @@ fun DashboardScreen(
     ) { padding ->
         Box(modifier = Modifier.padding(padding)) {
             when (selectedTab) {
-                0 -> DashboardContent(onNavigateToProfile, viewModel, onSearchStarted = { selectedTab = 1 })
+                0 -> DashboardContent(
+                    onNavigateToProfile,
+                    viewModel,
+                    onSearchStarted = { selectedTab = 1 })
+
                 1 -> {
                     val jobs by viewModel.jobs.collectAsState()
                     val isScanning by viewModel.isScanning.collectAsState()
                     // Use the correct version of JobFeedScreen defined below
                     JobFeedScreen(jobs = jobs, isScanning = isScanning, viewModel = viewModel)
                 }
+
                 2 -> {
                     HistoryScreen(viewModel)
                 }
@@ -79,8 +112,9 @@ fun DashboardContent(
     val displayName = profile?.fullName?.split(" ")?.getOrNull(0) ?: "User"
     var showSearchSheet by remember { mutableStateOf(false) }
     val appliedCount by viewModel.appliedCount.collectAsState()
+    val currentRole by viewModel.searchRole.collectAsState()
+    val currentLoc by viewModel.searchLocation.collectAsState()
 
-// In your StatCard
 
     Column(
         modifier = Modifier
@@ -121,16 +155,23 @@ fun DashboardContent(
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text("Target Goal", style = MaterialTheme.typography.titleSmall)
-                Text(profile?.targetSalary ?: "Not Set", style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    profile?.targetSalary ?: "Not Set",
+                    style = MaterialTheme.typography.headlineSmall
+                )
             }
         }
 
         Spacer(modifier = Modifier.weight(1f))
 
         Button(
-            onClick = { viewModel.findJobs()
-                      showSearchSheet = true},
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            onClick = {
+                viewModel.findJobs()
+                showSearchSheet = true
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp),
             shape = RoundedCornerShape(16.dp)
         ) {
             Icon(Icons.Default.AutoAwesome, contentDescription = null)
@@ -139,25 +180,18 @@ fun DashboardContent(
         }
         if (showSearchSheet) {
             ModalBottomSheet(onDismissRequest = { showSearchSheet = false }) {
-                SearchHeader(onSearch = { role, loc ->
-                    viewModel.findJobs(role, loc)
-                    showSearchSheet = false
-                    onSearchStarted() // Moves the UI to the Jobs tab
-                })
+                // Use SearchInputForm here instead of the Header
+                SearchInputForm(
+                    initialRole = currentRole,
+                    initialLocation = currentLoc,
+                    onSearch = { role, loc ->
+                        viewModel.findJobs(role, loc)
+                        showSearchSheet = false
+                        onSearchStarted()
+                    }
+                )
             }
         }
-    }
-}
-
-@Composable
-fun PlaceholderScreen(title: String, description: String) {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(text = title, style = MaterialTheme.typography.headlineSmall)
-        Text(text = description, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
