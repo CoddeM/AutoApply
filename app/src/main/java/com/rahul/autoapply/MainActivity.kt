@@ -6,7 +6,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -19,8 +18,8 @@ import androidx.navigation.compose.rememberNavController
 import com.rahul.autoapply.ui.theme.AutoApplyTheme
 import com.rahul.dashboard.presentation.DashboardScreen
 import com.rahul.model.Screen
-import com.rahul.profile.presentation.ProfileScreen
 import com.rahul.profile.ProfileViewModel
+import com.rahul.profile.presentation.ProfileScreen
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -53,7 +52,11 @@ class MainActivity : ComponentActivity() {
                         composable(Screen.Profile.route) {
                             ProfileScreen(
                                 onSaveSuccess = {
-                                    Toast.makeText(this@MainActivity, "Profile Saved!", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(
+                                        this@MainActivity,
+                                        "Profile Saved!",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
                                     navController.navigate(Screen.Dashboard.route) {
                                         popUpTo(Screen.Profile.route) { inclusive = true }
                                     }

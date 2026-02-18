@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.room.Room
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.rahul.database.di.AppDatabase // Ensure this import is correct
 import com.rahul.database.data.AppliedJobDao
 import com.rahul.database.data.ProfileDao
 import dagger.Module
