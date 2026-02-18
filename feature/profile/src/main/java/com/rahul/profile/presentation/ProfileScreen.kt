@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -62,6 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.rahul.profile.ProfileViewModel
@@ -130,14 +132,12 @@ fun ProfileScreen(
     ) { paddingValues ->
         Column(
             modifier = Modifier
-                .systemBarsPadding()
                 .padding(paddingValues)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(16.dp))
 
             // 1. Avatar Section
             ProfileAvatar(initials = name.take(1).uppercase())
@@ -259,49 +259,58 @@ fun ProfileTopBar(title: String, onCancel: () -> Unit) {
 }
 
 @Composable
-fun ProfileAvatar(initials: String) {
+fun ProfileAvatar(
+    initials: String,
+    modifier: Modifier = Modifier
+) {
     Box(
-        modifier = Modifier
-            .size(100.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.secondaryContainer),
+        modifier = modifier.size(100.dp),
         contentAlignment = Alignment.Center
     ) {
-        if (initials.isNotEmpty()) {
-            Text(
-                text = initials,
-                style = MaterialTheme.typography.displayMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                fontWeight = FontWeight.Bold
-            )
-        } else {
-            Icon(
-                imageVector = Icons.Outlined.Person,
-                contentDescription = null,
-                modifier = Modifier.size(48.dp),
-                tint = MaterialTheme.colorScheme.onSecondaryContainer
-            )
+
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.secondaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            if (initials.isNotEmpty()) {
+                Text(
+                    text = initials,
+                    style = MaterialTheme.typography.displayMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    fontWeight = FontWeight.Bold
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Outlined.Person,
+                    contentDescription = null,
+                    modifier = Modifier.size(48.dp),
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            }
         }
 
-        // Edit Icon Badge
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(4.dp)
-                .size(28.dp)
+                .offset(2.dp, 2.dp)
+                .size(32.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary)
-                .padding(4.dp)
+                .background(MaterialTheme.colorScheme.primary),
+            contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Default.Edit,
                 contentDescription = "Edit Avatar",
                 tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.size(16.dp)
             )
         }
     }
 }
+
 
 @Composable
 fun SectionHeader(title: String) {
@@ -411,4 +420,10 @@ fun ModernProfileField(
             )
         )
     }
+}
+
+@Preview
+@Composable
+fun AvatarPreview() {
+    ProfileAvatar(initials = "R")
 }
