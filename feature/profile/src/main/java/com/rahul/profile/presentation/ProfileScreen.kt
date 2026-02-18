@@ -91,6 +91,7 @@ fun ProfileScreen(
     ) { paddingValues ->
         Column(
             modifier = Modifier
+                .systemBarsPadding()
                 .padding(paddingValues)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
@@ -195,6 +196,7 @@ fun ProfileScreen(
 fun ProfileTopBar(title: String, onCancel: () -> Unit) {
     Row(
         modifier = Modifier
+            .systemBarsPadding()
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
